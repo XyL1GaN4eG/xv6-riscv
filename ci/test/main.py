@@ -1,7 +1,7 @@
 from datetime import timedelta, datetime
 from argparse import ArgumentParser
 
-from suite.usertests import Xv6UserTestSuite
+from suite.usertests import Xv6UserTestSuite, QUICK_TESTS2
 from suite.custom import DUMPTESTS, DUMP2TESTS, ALLOCTEST, COWTEST, LAZYTESTS
 from test import assert_eq
 from qemu import Qemu
@@ -9,6 +9,7 @@ from qemu import Qemu
 
 SUITES = {
     "usertests": Xv6UserTestSuite(),
+    "usertests2": Xv6UserTestSuite(program="usertests2", quick_tests=QUICK_TESTS2),
 } | {
     suite.name: suite for suite in (
         DUMPTESTS,

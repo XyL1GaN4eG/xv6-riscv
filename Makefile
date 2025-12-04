@@ -117,6 +117,11 @@ $U/_forktest: $U/forktest.o $(ULIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o
 	$(OBJDUMP) -S $U/_forktest > $U/forktest.asm
 
+$U/_forktest2: $U/forktest2.o $(ULIB)
+	# forktest2 also keeps the binary small to stress process limits.
+	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest2 $U/forktest2.o $U/ulib.o $U/usys.o
+	$(OBJDUMP) -S $U/_forktest2 > $U/forktest2.asm
+
 $U/dumptests.o: $U/dumptests.S $U/dumptests.c $K/syscall.h
 	$(CC) $(CFLAGS) -c -o $U/dumptests.s.o $U/dumptests.S
 	$(CC) $(CFLAGS) -c -o $U/dumptests.c.o $U/dumptests.c
@@ -140,6 +145,7 @@ UPROGS=\
 	$U/_cat\
 	$U/_echo\
 	$U/_forktest\
+	$U/_forktest2\
 	$U/_grep\
 	$U/_init\
 	$U/_kill\
@@ -150,6 +156,7 @@ UPROGS=\
 	$U/_sh\
 	$U/_stressfs\
 	$U/_usertests\
+	$U/_usertests2\
 	$U/_grind\
 	$U/_wc\
 	$U/_zombie\
@@ -196,4 +203,3 @@ qemu: $K/kernel fs.img
 qemu-gdb: $K/kernel .gdbinit fs.img
 	@echo "*** Now run 'gdb' in another window." 1>&2
 	$(QEMU) $(QEMUOPTS) -S $(QEMUGDB)
-

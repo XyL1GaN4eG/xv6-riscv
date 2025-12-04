@@ -55,6 +55,7 @@ QUICK_TESTS = [
     Xv6UserTest(name="dirfile", timeout=timedelta(seconds=2)),
     Xv6UserTest(name="iref", timeout=timedelta(seconds=16)),
     Xv6UserTest(name="forktest", timeout=timedelta(seconds=1)),
+    Xv6UserTest(name="forktest2", timeout=timedelta(seconds=5)),
     Xv6UserTest(name="sbrkbasic", timeout=timedelta(seconds=3)),
     Xv6UserTest(name="sbrkmuch", timeout=timedelta(seconds=2)),
     Xv6UserTest(
@@ -104,6 +105,8 @@ QUICK_TESTS = [
     Xv6UserTest(name="badarg", timeout=timedelta(seconds=6)),
 ]
 
+QUICK_TESTS2 = [test for test in QUICK_TESTS if test.name != "forktest"]
+
 
 SLOW_TESTS = [
     Xv6UserTest(name="bigdir", timeout=timedelta(seconds=120)),
@@ -125,11 +128,21 @@ SLOW_TESTS = [
 
 
 class Xv6UserTestSuite(TestSuite):
+    def __init__(
+        self,
+        program: str = "usertests",
+        quick_tests = QUICK_TESTS,
+        slow_tests = SLOW_TESTS,
+    ):
+        self.program = program
+        self.quick_tests = quick_tests
+        self.slow_tests = slow_tests
+
     def start(self, stream: RWStream):
-        Xv6(stream).run("usertests")
+        Xv6(stream).run(self.program)
 
     def expect(self, stream: RWStream):
-        assert stream.readline().endswith("usertests starting")
+        assert stream.readline().endswith(f"{self.program} starting")
         self.expect_part("quick", stream)
         self.expect_part("slow", stream)
 
@@ -138,9 +151,9 @@ class Xv6UserTestSuite(TestSuite):
 
         match name:
             case "quick":
-                tests = QUICK_TESTS
+                tests = self.quick_tests
             case "slow":
-                tests = SLOW_TESTS
+                tests = self.slow_tests
 
         expected_duration = sum(test.timeout.total_seconds() for test in tests)
         print(f"[ 0%] Running suite '{name}'... Expected duration {expected_duration}s.")
@@ -149,7 +162,7 @@ class Xv6UserTestSuite(TestSuite):
 
         match name:
             case "quick":
-                assert_eq(stream.readline(), "usertests slow tests starting")
+                assert_eq(stream.readline(), f"{self.program} slow tests starting")
             case "slow":
                 assert_eq(stream.readline(), "ALL TESTS PASSED")
 

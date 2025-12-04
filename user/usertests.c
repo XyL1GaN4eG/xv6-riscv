@@ -8,6 +8,10 @@
 #include "kernel/memlayout.h"
 #include "kernel/riscv.h"
 
+#ifndef USERTESTS_NAME
+#define USERTESTS_NAME "usertests"
+#endif
+
 //
 // Tests xv6 system calls.  usertests without arguments runs them all
 // and usertests <name> runs <name> test. The test runner creates for
@@ -1996,6 +2000,46 @@ forktest(char *s)
   }
 }
 
+// inverted version of forktest: succeeds only if we can fork more than N children
+void
+forktest2(char *s)
+{
+  enum{ N = 1000 };
+  int n, pid;
+  int ok = 1;
+
+  for(n = 0; n <= N; n++){
+    pid = fork();
+    if(pid < 0)
+      break;
+    if(pid == 0)
+      exit(0);
+  }
+
+  if(n == 0){
+    printf("%s: no fork at all!\n", s);
+    ok = 0;
+  } else if(n <= N){
+    printf("%s: forked only %d processes, need more than %d\n", s, n, N);
+    ok = 0;
+  }
+
+  for(; n > 0; n--){
+    if(wait(0) < 0){
+      printf("%s: wait stopped early\n", s);
+      exit(1);
+    }
+  }
+
+  if(wait(0) != -1){
+    printf("%s: wait got too many\n", s);
+    exit(1);
+  }
+
+  if(!ok)
+    exit(1);
+}
+
 void
 sbrkbasic(char *s)
 {
@@ -2632,7 +2676,10 @@ struct test {
   {rmdot, "rmdot"},
   {dirfile, "dirfile"},
   {iref, "iref"},
+#ifndef SKIP_FORKTEST
   {forktest, "forktest"},
+#endif
+  {forktest2, "forktest2"},
   {sbrkbasic, "sbrkbasic"},
   {sbrkmuch, "sbrkmuch"},
   {kernmem, "kernmem"},
@@ -3064,7 +3111,7 @@ countfree()
 int
 drivetests(int quick, int continuous, char *justone) {
   do {
-    printf("usertests starting\n");
+    printf("%s starting\n", USERTESTS_NAME);
     int free0 = countfree();
     int free1 = 0;
     if (runtests(quicktests, justone, continuous)) {
@@ -3074,7 +3121,7 @@ drivetests(int quick, int continuous, char *justone) {
     }
     if(!quick) {
       if (justone == 0)
-        printf("usertests slow tests starting\n");
+        printf("%s slow tests starting\n", USERTESTS_NAME);
       if (runtests(slowtests, justone, continuous)) {
         if(continuous != 2) {
           return 1;
@@ -3107,7 +3154,7 @@ main(int argc, char *argv[])
   } else if(argc == 2 && argv[1][0] != '-'){
     justone = argv[1];
   } else if(argc > 1){
-    printf("Usage: usertests [-c] [-C] [-q] [testname]\n");
+    printf("Usage: %s [-c] [-C] [-q] [testname]\n", USERTESTS_NAME);
     exit(1);
   }
   if (drivetests(quick, continuous, justone)) {
